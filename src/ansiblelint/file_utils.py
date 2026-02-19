@@ -9,6 +9,9 @@ import sys
 from collections import defaultdict
 from contextlib import contextmanager
 from pathlib import Path
+
+# Paths that denote stdin (cross-platform: "-" works everywhere; "/dev/stdin" is Unix-only)
+STDIN_MARKERS = ("/dev/stdin", "-")
 from tempfile import NamedTemporaryFile
 from typing import TYPE_CHECKING, Any, cast
 
@@ -173,7 +176,7 @@ def kind_from_path(path: Path, *, base: bool = False) -> FileType:
             ", ".join(known_role_subfolders),
         )
 
-    if str(path) == "/dev/stdin":
+    if str(path) in STDIN_MARKERS:
         return "playbook"
 
     if path.name == "pattern.json":
@@ -218,7 +221,10 @@ class Lintable:
         self.matches: list[MatchError] = []
 
         if isinstance(name, str):
+            original_name = name
             name = Path(name)
+        else:
+            original_name = str(name)
         is_relative = is_relative_to(name, str(name.cwd()))
         name = name.resolve()
         if is_relative:
@@ -248,7 +254,7 @@ class Lintable:
             if role.exists():
                 self.role = role.name
 
-        if str(self.path) in ["/dev/stdin", "-"]:
+        if original_name in STDIN_MARKERS:
             # pylint: disable=consider-using-with
             self.file = NamedTemporaryFile(  # noqa: SIM115
                 mode="w+",
@@ -262,7 +268,8 @@ class Lintable:
             self.path = Path(self.file.name)
             self.name = "stdin"
             self.kind = "playbook"
-            self.dir = "/"
+            # Use root dir on Unix, cwd on Windows (no /dev/stdin there)
+            self.dir = "/" if sys.platform != "win32" else str(Path.cwd())
         else:
             self.kind = kind or kind_from_path(self.path)
         # We store absolute directory in dir

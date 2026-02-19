@@ -44,7 +44,7 @@ def expand_to_normalized_paths(
     base_dir: str | None = None,
 ) -> None:
     """Mutate given config normalizing any path values in it."""
-    # config can be None (-c /dev/null)
+    # config can be None (-c /dev/null or -c nul on Windows)
     if not config:
         return
     base_dir = base_dir or os.getcwd()
@@ -67,8 +67,8 @@ def load_config(
     """Load configuration from disk."""
     config_path = None
 
-    if config_file == "/dev/null":
-        _logger.debug("Skipping config file as it was set to /dev/null")
+    if config_file == os.devnull:
+        _logger.debug("Skipping config file as it was set to %s", os.devnull)
         return {}, config_file
 
     if config_file:

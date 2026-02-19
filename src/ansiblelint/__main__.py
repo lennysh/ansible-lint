@@ -479,19 +479,22 @@ def path_inject(own_location: str = "") -> None:
 
     inject_paths = []
 
-    userbase_bin_path = Path(site.getuserbase()) / "bin"
+    # On Windows, user scripts live in Scripts/ and executables have .exe
+    _scripts_dir = "Scripts" if sys.platform == "win32" else "bin"
+    _ansible_cmd = "ansible.exe" if sys.platform == "win32" else "ansible"
+    userbase_scripts_path = Path(site.getuserbase()) / _scripts_dir
 
     if (
-        str(userbase_bin_path) not in paths
-        and (userbase_bin_path / "bin" / "ansible").exists()
+        str(userbase_scripts_path) not in paths
+        and (userbase_scripts_path / _ansible_cmd).exists()
     ):
-        inject_paths.append(userbase_bin_path.resolve().as_posix())
+        inject_paths.append(userbase_scripts_path.resolve().as_posix())
 
     py_path = Path(sys.executable).parent.resolve()
     pipx_path = os.environ.get("PIPX_HOME", "pipx")
     if (
         str(py_path) not in paths
-        and (py_path / "ansible").exists()
+        and (py_path / _ansible_cmd).exists()
         and pipx_path not in str(py_path)
     ):
         inject_paths.append(py_path.as_posix())
@@ -500,7 +503,7 @@ def path_inject(own_location: str = "") -> None:
     if own_location:
         own_location = os.path.realpath(own_location)
         parent = Path(own_location).parent
-        if (parent / "ansible").exists() and str(parent) not in paths:
+        if (parent / _ansible_cmd).exists() and str(parent) not in paths:
             inject_paths.append(str(parent))
 
     if not os.environ.get("PYENV_VIRTUAL_ENV", None):
